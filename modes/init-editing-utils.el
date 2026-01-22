@@ -455,7 +455,6 @@ by telling whether the language in current buffer has generic types (which are u
       jester-buffer-has-generic-or-jsx-p-list)
 (evil-define-motion jester/backward-bracket (count)
   "Move backward to a (, [ or {. Maybe <, if any of `jester-buffer-has-generic-or-jsx-p-list' yields t."
-  ;; TODO enable lispyville everywhere
   :type exclusive
   (setq count (or count 1))
   (search-backward-regexp (if (cl-some (lambda (p) (funcall p)) jester-buffer-has-generic-or-jsx-p-list)
@@ -599,20 +598,49 @@ If use-indirect-buffer is not nil, use `indirect-buffer' to hold the widen conte
 ;;----------------------------------------------------------------------------
 ;; select an argument
 ;;----------------------------------------------------------------------------
-(defun jester/treesit-get-arg-and-comma-points ()
-  "Get points of current arg, and start&end of the neighbour \",\"."
-  (let* ((depth-left 20)
-         (node (treesit-node-at (point))))
-    (while (> depth-left 0)
-      (setq depth-left (1- depth-left)))))
+(defun jester/treesit-get-arg-and-comma-points (with-comma)
+  "Get start&end of the current arg and neighbour \",\" (may have spaces between them), when `WITH-COMMA' is t.
+When `WITH-COMMA' is nil, include just the arg, without comma or space."
+  (cl-loop with depth-left = 10
+           with node = (treesit-node-at (point))
+           while (>= depth-left 0)
+           do (save-excursion
+                (save-match-data
+                  (let ((node-begin (treesit-node-start node))
+                        (node-end (treesit-node-end node))
+                        (delimeter-begin nil)
+                        (delimeter-end nil))
+                    ;; goto node begin and check if neighbour is delimeter
+                    (goto-char node-begin)
+                    (when (looking-back (rx (sequence (or "," "(" "[" "{")
+                                                      (optional " "))))
+                      (setq delimeter-begin (match-beginning 0)))
+                    ;; goto node end and check if neighbour is delimeter
+                    (goto-char node-end)
+                    (when (looking-at (rx (sequence (optional " ")
+                                                    (or "," ")" "]" "}"))))
+                      (setq delimeter-end (match-end 0)))
+                    ;; return when both neighbours are delimeters
+                    (when (and delimeter-begin delimeter-end)
+                      (cl-return (if with-comma
+                                     (list (if (char-equal ?, (char-after delimeter-begin))
+                                               delimeter-begin
+                                             (+ delimeter-begin 1))
+                                           (if (char-equal ?, (char-before delimeter-end))
+                                               delimeter-end
+                                             (- delimeter-end 1)))
+                                   (list node-begin node-end))))
+                    (setq depth-left (- depth-left 1))
+                    (setq node (treesit-node-parent node)))))
+           finally (cl-return (list (point) (point)))))
 
 (evil-define-text-object jester/evil-inner-arg (count &optional beg end type)
   "Select an argument, without the punctuations.
-When have treesit, select a node that has \"\s*,\s*\" at its left or right,
-when don't, select a node that has \"\s*,\s*\" on one side and bracket on the other."
+When have treesit, select a node that has \"\s*,\s*\" at its left or right.
+When don't, select a node that has \"\s*,\s*\" on one side and bracket on the other."
   :extend-selection nil
   (if (treesit-parser-list)
-      '()
+      (jester/treesit-get-arg-and-comma-points nil)
     (list (progn
             (re-search-backward (rx (sequence (or ","
                                                   "("
@@ -633,11 +661,13 @@ when don't, select a node that has \"\s*,\s*\" on one side and bracket on the ot
 
 (evil-define-text-object jester/evil-a-arg (count &optional beg end type)
   "Select an argument.
-When have treesit, select a node that has \"\s*,\s*\" at its left or right,
-when don't, select a node that has \"\s*,\s*\" on one side and bracket on the other."
+When have treesit, select a node that has \"\s*,\s*\" at its left or right.
+When don't, select a node that has \"\s*,\s*\" on one side and bracket on the other."
   :extend-selection nil
   (if (treesit-parser-list)
-      '()
+      (jester/treesit-get-arg-and-comma-points t)
+    ;; (-let (((head tail) (jester/treesit-get-arg-and-comma-points t)))
+    ;;   (list head (- tail 1)))
     (let* (last-arg-p
            (head (progn
                    (re-search-backward (rx (sequence (or ","
@@ -726,8 +756,35 @@ when don't, select a node that has \"\s*,\s*\" on one side and bracket on the ot
   "Capitalize words."
   (capitalize-region beg end))
 
-(jester/with-leader
- "`" 'jester/evil-capitalize)
+(general-define-key
+ :states '(normal visual)
+ "g `" 'jester/evil-capitalize)
+
+;;----------------------------------------------------------------------------
+;; wrap region/symbol with parens
+;;----------------------------------------------------------------------------
+(defun jester/wrap-with (begin end string-for-begin string-for-end)
+  "Wrap region with given strings."
+  (save-excursion
+    (goto-char end) ; go to end first, insert at beg would make end oudated
+    (insert string-for-end)
+    (goto-char begin)
+    (insert string-for-begin)))
+
+(defun jester/wrap-round ()
+  "Wrap current symbol or region with parens."
+  (interactive)
+  (-let (((beg . end) (if (region-active-p)
+                          (car (region-bounds))
+                        (bounds-of-thing-at-point 'symbol))))
+    (when (region-active-p)
+      (deactivate-mark)
+      (goto-char beg))
+    (jester/wrap-with beg end "(" ")")))
+
+(general-define-key
+ :states '(emacs insert normal visual)
+ "H-f" 'jester/wrap-round)
 
 ;;----------------------------------------------------------------------------
 ;; sync buffer to another file

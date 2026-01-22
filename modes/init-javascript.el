@@ -100,7 +100,9 @@
   (setq auto-mode-alist (cl-remove "\\.tsx?\\'" auto-mode-alist :test 'string-equal :key 'car))
   ;; web-mode is also removed, add it back
   (add-to-list 'auto-mode-alist '("\\.tsx\\'" . web-mode))
-  (add-hook! 'typescript-ts-mode-hook (setq mode-name "TypeScript(ts)")))
+  ;; add rule for .ts file
+  (add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-ts-mode))
+  (add-hook! 'typescript-ts-mode-hook (setq mode-name "TypeScript-ts")))
 
 
 (use-package eacl

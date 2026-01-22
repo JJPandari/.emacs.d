@@ -6,17 +6,18 @@
                         :build (:not compile))
   :init
   ;; TODO a new face to inherit markdown mode
+  ;; TODO show doc on hover
   (setq acm-enable-tabnine nil
-        ;; TODO acm-enable-codeium
+        ;; acm-enable-codeium
         acm-enable-yas nil
-        ;; TODO acm-enable-citre
+        ;; acm-enable-citre
         lsp-bridge-enable-completion-in-string t
         acm-candidate-match-function 'orderless-flex
         acm-enable-quick-access t ; select candidate with number key
         acm-quick-access-use-number-select t
-        lsp-bridge-enable-signature-help nil
+        lsp-bridge-enable-signature-help t
         lsp-bridge-signature-show-function 'lsp-bridge-signature-show-with-frame
-        lsp-bridge-signature-show-with-frame-position "top-left"
+        lsp-bridge-signature-show-with-frame-position "top-left" ; "point"
         lsp-bridge-enable-hover-diagnostic t)
   :demand t
   :config

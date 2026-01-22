@@ -28,23 +28,91 @@
   )
 
 ;;----------------------------------------------------------------------------
-;; ground-up treesit functions
+;; test/check current treesit node
 ;;----------------------------------------------------------------------------
 (defun jester/treesit-get-current-or-parent-node (level)
-  "Get current/parent node, `level' 0 means node at point, 1,2,3... means parent, grand-parent..."
+  "Get current/parent node, `LEVEL' 0 means node at point, 1,2,3... means parent, grand-parent..."
   (let ((node (treesit-node-at (point))))
     (while (> level 0)
       (setq node (treesit-node-parent node))
-      (setq level (1- level)))
+      (setq level (- level 1)))
     node))
 
 (defun jester/treesit-test-show-current-or-parent-node ()
-  "Print current/parent node, read the level, 0 means node at point, 1,2,3... means parent, grand-parent..."
+  "Print current/parent node and select the region, read the level, 0 means node at point, 1,2,3... means parent, grand-parent..."
   (interactive)
   (let* ((n (string-to-number (read-from-minibuffer "parent level (0 is current): " "0")))
          (node (jester/treesit-get-current-or-parent-node n)))
+    (goto-char (treesit-node-start node))
+    (push-mark (treesit-node-end node) t t)
     (message "%s" node)))
 
+(defun jester/treesit-test-expand-node-and-show ()
+  "Select current node and print it, if region active, expand the node to its parent, and print."
+  (interactive)
+  (let* ((node (if (region-active-p)
+                   (treesit-node-on (region-beginning) (region-end))
+                 nil))
+         (parent (if node
+                     (treesit-node-parent node)
+                   (treesit-node-at (point)))))
+    (goto-char (treesit-node-start parent))
+    (push-mark (treesit-node-end parent) t t)
+    (message "%s" parent)))
+
+(general-define-key
+ "C-S-l" 'jester/treesit-test-expand-node-and-show)
+
+;;----------------------------------------------------------------------------
+;; get current node/expression
+;;----------------------------------------------------------------------------
+(defun jester/get-largest-treesit-node-and-bounds-with-same-begin-as-leaf ()
+  "Get largest node which have the same beginning as current leaf node. Returns a list of (node start end). Used for paredit-kill."
+  (cl-loop with node = (treesit-node-at (point))
+           with start = (treesit-node-start node)
+           with end = (treesit-node-end node)
+           with parent = node
+           with parent-start = start
+           with parent-end = end
+           with initial-start = start
+           ;; if parent passes, expand node to be parent, expand parent to 1 level larger
+           while (eql parent-start initial-start)
+           do
+           (setq node parent
+                 start parent-start
+                 end parent-end)
+           (setq parent (treesit-node-parent parent)
+                 parent-start (treesit-node-start parent)
+                 parent-end (treesit-node-end parent))
+           finally (cl-return (list node start end))))
+
+(defalias 'jester/get-treesit-expression-node-and-bounds 'jester/get-largest-treesit-node-and-bounds-with-same-begin-as-leaf)
+
+;; difference with above function: initial-start vs initial-end; condition for while
+(defun jester/get-largest-treesit-node-with-same-end-as-leaf ()
+  "Get largest node which have the same end as current leaf node. Returns a list of (node start end). Used for paredit-kill-backward."
+  (cl-loop with node = (treesit-node-at (point))
+           with start = (treesit-node-start node)
+           with end = (treesit-node-end node)
+           with parent = node
+           with parent-start = start
+           with parent-end = end
+           with initial-end = end
+           ;; if parent passes, expand node to be parent, expand parent to 1 level larger
+           while (eql parent-end initial-end)
+           do
+           (setq node parent
+                 start parent-start
+                 end parent-end)
+           (setq parent (treesit-node-parent parent)
+                 parent-start (treesit-node-start parent)
+                 parent-end (treesit-node-end parent))
+           finally (cl-return (list node start end))))
+
+;;----------------------------------------------------------------------------
+;; raise
+;;----------------------------------------------------------------------------
+;; TODO expand more when target to be replaced has brackets as boundaries
 (defun akirak-treesit-raise-node ()
   "Replace the parent node with the current node.
 This is primarily intended for editing JSX/TSX."
@@ -62,50 +130,86 @@ This is primarily intended for editing JSX/TSX."
       (goto-char pos)
       (save-excursion (insert string)))))
 
-;; TODO slurp, barf, raise "...statement", paredit-kill
-
-(defun jester/wrap-with (begin end string-for-begin string-for-end)
-  "Wrap region with given strings."
-  (save-excursion
-    (goto-char end) ; go to end first, insert at beg would make end oudated
-    (insert string-for-end)
-    (goto-char begin)
-    (insert string-for-begin)))
-
-(defun jester/wrap-round ()
-  "Wrap current symbol or region with parens."
-  (interactive)
-  (-let (((beg . end) (if (region-active-p)
-                          (car (region-bounds))
-                        (bounds-of-thing-at-point 'symbol))))
-    (when (region-active-p)
-      (deactivate-mark)
-      (goto-char beg))
-    (jester/wrap-with beg end "(" ")")))
-
+;; TODO raise-some
 (general-define-key
  :states '(emacs insert normal visual)
- "H-f" 'jester/wrap-round)
+ "H-r" 'akirak-treesit-raise-node)
 
-;; TODO append \n to make it evil style
-(defun jester/semantic-kill-maybe-whole-line ()
-  "Kill semantic unit after point, if only whitespace is left afterwards, delete this line."
+;;----------------------------------------------------------------------------
+;; slurp
+;;----------------------------------------------------------------------------
+(defun jester/treesit-slurp ()
+  "If current expression has brackets as parent, slurp the next expression outside the brackets."
   (interactive)
-  (awesome-pair-kill)
-  (when (and (looking-back "^\s*") (looking-at "\s*$"))
-    (delete-region (point) (line-end-position 0))))
+  (save-excursion
+    (-let* (((expression-node _ _) (jester/get-treesit-expression-node-and-bounds))
+            (parent (treesit-node-parent expression-node))
+            (parent-start (treesit-node-start parent))
+            (parent-end (treesit-node-end parent)))
+      (goto-char parent-start)
+      (if (looking-at (rx (sequence (or "(" "[" "{"))))
+          (progn (goto-char parent-end)
+                 (while (looking-at "[\s\n]")
+                   (forward-char))
+                 (-let* (((_ food-begin food-end) (jester/get-treesit-expression-node-and-bounds))
+                         (food-content (buffer-substring-no-properties food-begin food-end)))
+                   (delete-region food-begin food-end)
+                   (goto-char (- parent-end 1))
+                   (insert food-content)))
+        (message "not slurping: current expression not inside brackets")))))
 
 (general-define-key
  :states '(normal)
- "d" (general-key-dispatch 'evil-delete
-       "l" 'jester/semantic-kill-maybe-whole-line)
- "c" (general-key-dispatch 'evil-change
-       "l" (lambda! (awesome-pair-kill) (evil-insert-state))))
-;; binding to normal state implicitly binds to visual state, gotta fix it.
+ ">" 'jester/treesit-slurp)
+
+;;----------------------------------------------------------------------------
+;; barf
+;;----------------------------------------------------------------------------
+(defun jester/treesit-barf ()
+  "If current expression has brackets as parent, barf it out of the brackets."
+  (interactive)
+  (save-excursion
+    (-let* (((expression-node expression-start expression-end) (jester/get-treesit-expression-node-and-bounds))
+            (parent (treesit-node-parent expression-node))
+            (parent-start (treesit-node-start parent))
+            (parent-end (treesit-node-end parent))
+            (expression-content (buffer-substring-no-properties expression-start expression-end)))
+      (goto-char parent-start)
+      (if (looking-at (rx (sequence (or "(" "[" "{"))))
+          (progn (goto-char parent-end)
+                 (insert expression-content)
+                 (delete-region expression-start expression-end))
+        (message "not barfing: current expression not inside brackets")))))
+
 (general-define-key
- :states '(visual)
- "d" 'evil-delete
- "c" 'evil-change)
+ :states '(normal)
+ "<" 'jester/treesit-barf)
+
+;;----------------------------------------------------------------------------
+;; paredit-kill
+;;----------------------------------------------------------------------------
+(evil-define-motion jester/semantic-end (count)
+  "Move to end of expression, like paredit-kill."
+  :type inclusive
+  (interactive "p")
+  (goto-char (nth 2 (jester/get-largest-treesit-node-and-bounds-with-same-begin-as-leaf)))
+  (backward-char))
+
+(evil-define-motion jester/semantic-begin (count)
+  "Move to beginning of expression, like paredit-kill, but backwards."
+  :type inclusive
+  (interactive "p")
+  (goto-char (nth 1 (jester/get-largest-treesit-node-with-same-end-as-leaf))))
+
+(general-define-key
+ :states '(normal visual motion)
+ "H" 'jester/semantic-begin
+ "L" 'jester/semantic-end)
+
+(general-define-key
+ :states '(operator)
+ "h" 'jester/semantic-begin
+ "l" 'jester/semantic-end)
 
 
 (provide 'init-tree-sitter)

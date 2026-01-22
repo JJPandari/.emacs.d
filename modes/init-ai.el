@@ -64,4 +64,35 @@
 ;;   ;; Optional: Set a key binding for the transient menu
 ;;   (jester/with-leader "a" 'aider-transient-menu))
 
+
+(defun jester/switch-to-or-create-opencode-buffer ()
+  "Switch to buffer named \"*ai (opencode)*\", or create that buffer and run vterm."
+  (interactive)
+  (let ((buffer-name "*ai (opencode)*")
+        (default-directory (projectile-project-root)))
+    (if (get-buffer buffer-name)
+        (switch-to-buffer buffer-name)
+      (vterm buffer-name))))
+
+(jester/with-leader "a" 'jester/switch-to-or-create-opencode-buffer)
+
+(defun vterm-send-pageup ()
+  "Send pageup."
+  (interactive)
+  (vterm-send "<prior>"))
+(defun vterm-send-pagedown ()
+  "Send pageup."
+  (interactive)
+  (vterm-send "<next>"))
+(defhydra jester/hydra-opencode-scroll ()
+  "scroll"
+  ("d" vterm-send-pagedown "down")
+  ("u" vterm-send-pageup "up"))
+;; (hydra-set-property 'jester/hydra-scroll :verbosity 0)
+
+(jester/with-leader
+ "d" 'jester/hydra-opencode-scroll/vterm-send-pagedown
+ "u" 'jester/hydra-opencode-scroll/vterm-send-pageup)
+
+
 (provide 'init-ai)

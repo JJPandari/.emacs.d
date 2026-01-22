@@ -159,22 +159,18 @@
 
 
 (use-package lispyville
-  :bind (("H-r" . lispy-raise) ("M-r" . lispy-raise-some))
   :init
   (add-hook! (emacs-lisp-mode lisp-mode) (flycheck-mode -1))
   (add-hook! 'emacs-lisp-mode-hook (setq mode-name "ELisp"))
   (add-hook! 'jester-lispy-modes-hook (lispyville-mode 1))
-  ;; load it everywhere
-  ;; :hook (prog-mode . lispyville-mode)
   :config
   (lispyville-set-key-theme
    '(operators
      c-w
-     ;; manually define prettify theme for lispy modes
-     ;; prettify
+     ;; prettify ; manually define prettify theme for lispy modes
      ;; "a" key in text-objects scheme conflicts with `jester/evil-a-attribute', setup manually
      ;; text-objects
-     (additional-movement normal visual motion)
+     ;; (additional-movement normal visual motion) ; setting "(" ")" manually below
      (slurp/barf-cp normal visual)))
 
   ;; manually set text objects
@@ -197,23 +193,24 @@
    ";" (general-predicate-dispatch 'evilnc-comment-operator
          (memq major-mode jester-lispy-modes) 'lispyville-comment-or-uncomment))
 
-  ;; change some operator/movements
+  ;; manually set additional-movement
   (general-define-key
    :states '(normal visual motion operator)
    :keymaps jester-lispy-maps
-   "(" 'lispyville-previous-opening
-   ")" 'lispyville-next-closing
-   "[" 'jester/backward-paragraph
-   "]" 'jester/forward-paragraph)
-  ;; need to combine `backward-up-list' and `lispyville-backward-up-list' into 1 func before binding
-  ;; (jester/with-leader
-  ;;  "(" 'lispyville-backward-up-list
-  ;;  ")" 'lispyville-up-list)
+   "(" 'jester/backward-bracket
+   ")" 'jester/forward-bracket)
+  (jester/with-leader
+   "(" (general-predicate-dispatch 'backward-up-list
+         (memq major-mode jester-lispy-modes) 'lispyville-backward-up-list)
+   ")" (general-predicate-dispatch 'up-list
+         (memq major-mode jester-lispy-modes) 'lispyville-up-list))
 
   ;; some other lispy{,ville} keys
   (general-define-key
    :states '(emacs insert normal visual)
    :keymaps jester-lispy-maps
+   "H-r" 'lispy-raise
+   "M-r" 'lispy-raise-some
    "H-f" 'lispyville-wrap-round)
   ;; ugly fix
   (general-define-key

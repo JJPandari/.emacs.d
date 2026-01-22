@@ -52,7 +52,7 @@
 (defvar jester-large-font-size
   (pcase window-system
     ('ns 160)
-    ('mac 160)
+    ('mac 170)
     ('w32 150)
     ('x 150)
     ('nil 140))
@@ -62,8 +62,8 @@
   "Use (relatively) small font."
   (interactive)
   (set-face-attribute 'default nil
-                      :family "Source Code Pro"
-                      ;; :family "JetBrains Mono"
+                      ;; :family "Source Code Pro"
+                      :family "JetBrains Mono"
                       ;; :family "Fira Code"
                       :height jester-small-font-size
                       ;; :weight 'regular
@@ -75,8 +75,8 @@
   "Use (relatively) large font."
   (interactive)
   (set-face-attribute 'default nil
-                      :family "Source Code Pro"
-                      ;; :family "JetBrains Mono"
+                      ;; :family "Source Code Pro"
+                      :family "JetBrains Mono"
                       ;; :family "Fira Code"
                       :height jester-large-font-size
                       ;; :weight 'regular

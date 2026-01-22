@@ -63,6 +63,8 @@
   (evil-want-keybinding nil) ; required by evil-collection
   :init
   :config
+  ;; :custom not working so well
+  (customize-set-variable 'evil-want-Y-yank-to-eol t)
   (evil-mode 1)
   ;; move by symbol rather than word
   ;; http://emacs.stackexchange.com/a/20717/12854
@@ -309,21 +311,6 @@
                :next-key "N"
                :last-key "L"
                :remote-key "r")
-
-;; define jester/line-text for thingatpt/evil/targets
-(put 'jester/line-text 'forward-op #'jester/line-text-forward)
-
-(defun jester/line-text-forward ()
-  "Forward 1 line-text text object."
-  ;; TODO line is planned by targets
-  )
-
-(targets-define-to line-text 'jester/line-text nil object
-                   :bind t
-                   :keys "q" ;; TODO how to use <return> here
-                   :next-key "N"
-                   :last-key "L"
-                   :remote-key "r")
 
 ;; TODO expand-region is more reliable, investigate
 (targets-define-composite-to pair-delimiter
