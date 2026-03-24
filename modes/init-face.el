@@ -90,7 +90,7 @@
   (when window-system
     (dolist (charset '(kana han cjk-misc bopomofo))
       (set-fontset-font (frame-parameter nil 'font) charset
-                        (font-spec :family "Source Han Sans CN Regular")))
+                        (font-spec :family "Source Han Sans CN")))
     (set-fontset-font t nil (font-spec :family "Fira Code") nil 'append)))
 
 (jester/use-large-font)

@@ -64,7 +64,9 @@
 ;;   ;; Optional: Set a key binding for the transient menu
 ;;   (jester/with-leader "a" 'aider-transient-menu))
 
-
+;;----------------------------------------------------------------------------
+;; opencode cli
+;;----------------------------------------------------------------------------
 (defun jester/switch-to-or-create-opencode-buffer ()
   "Switch to buffer named \"*ai (opencode)*\", or create that buffer and run vterm."
   (interactive)
@@ -74,7 +76,7 @@
         (switch-to-buffer buffer-name)
       (vterm buffer-name))))
 
-(jester/with-leader "a" 'jester/switch-to-or-create-opencode-buffer)
+;; (jester/with-leader "a" 'jester/switch-to-or-create-opencode-buffer)
 
 (defun vterm-send-pageup ()
   "Send pageup."
@@ -90,9 +92,69 @@
   ("u" vterm-send-pageup "up"))
 ;; (hydra-set-property 'jester/hydra-scroll :verbosity 0)
 
-(jester/with-leader
- "d" 'jester/hydra-opencode-scroll/vterm-send-pagedown
- "u" 'jester/hydra-opencode-scroll/vterm-send-pageup)
+;; TODO make this local
+;; (jester/with-leader
+;;  "d" 'jester/hydra-opencode-scroll/vterm-send-pagedown
+;;  "u" 'jester/hydra-opencode-scroll/vterm-send-pageup)
+
+;;----------------------------------------------------------------------------
+;; agent-shell
+;;----------------------------------------------------------------------------
+(use-package shell-maker
+  :straight (:host github :repo "xenodium/shell-maker" :files ("*.el")))
+(use-package acp
+  :straight (:host github :repo "xenodium/acp.el" :files ("*.el"))
+  )
+(use-package agent-shell
+  :straight (:host github :repo "xenodium/agent-shell" :files ("*.el"))
+  ;; :after acp
+  :init
+  (setopt agent-shell-write-inhibit-minor-modes '(aggressive-indent-mode))
+
+  (evil-set-initial-state 'agent-shell-mode 'motion)
+  (general-define-key
+   :states '(insert emacs)
+   :keymaps 'agent-shell-mode-map
+   "<escape>" 'evil-motion-state)
+
+  ;; (defun jester/switch-to-or-create-agent-shell-buffer ()
+  ;;   "Switch to buffer in agent-shell mode, or run `agent-shell'."
+  ;;   (interactive)
+  ;;   (let* ((project-name (projectile-project-name))
+  ;;          (buffer (seq-find (lambda (buf) (with-current-buffer buf
+  ;;                                       (and (eq major-mode 'agent-shell-mode)
+  ;;                                            (string-match-p (regexp-quote project-name)
+  ;;                                                            (buffer-name buf)))))
+  ;;                            (buffer-list))))
+  ;;     (if buffer (switch-to-buffer buffer)
+  ;;       (agent-shell))))
+  ;; (jester/with-leader "a" 'jester/switch-to-or-create-agent-shell-buffer)
+  (jester/with-leader "a" 'agent-shell)
+
+  (general-define-key
+   :keymaps 'agent-shell-mode-map
+   :states '(normal motion)
+   "<tab>" 'agent-shell-ui-toggle-fragment-at-point
+   "<return>" 'switch-to-buffer
+   "C-k" 'agent-shell-previous-item
+   "C-j" 'agent-shell-next-item
+   "i" 'evil-insert
+   "a" 'evil-append
+   "A" (lambda! (goto-char (point-max))
+                (call-interactively 'evil-append)))
+
+  (defun jester/get-agent-shell-path ()
+    ""
+    "~/junkyard/agent-shell-transcripts/")
+  (setq agent-shell-transcript-file-path-function 'jester/get-agent-shell-path)
+  :config
+  (setq agent-shell-preferred-agent-config (agent-shell-opencode-make-agent-config)
+        ;; agent-shell-preferred-agent-config (agent-shell-github-make-copilot-config)
+        agent-shell-opencode-default-model-id "github-copilot/gpt-5.3-codex"
+        ;; agent-shell-opencode-default-model-id "anthropic/claude-sonnet-4-6"
+        agent-shell-tool-use-expand-by-default nil)
+  (jester/with-major-leader 'agent-shell-mode-map
+    "l" 'agent-shell-set-session-model))
 
 
 (provide 'init-ai)

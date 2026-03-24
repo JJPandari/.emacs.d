@@ -1,6 +1,9 @@
 (setq shell-file-name "/bin/bash"
       explicit-shell-file-name "/bin/zsh")
 
+(custom-set-faces '(comint-highlight-prompt
+                    ((t (:inherit font-lock-keyword-face :foreground "purple")))))
+
 (general-define-key
  :states '(insert emacs)
  :keymaps 'comint-mode-map
@@ -14,7 +17,7 @@
  :keymaps 'shell-mode-map
  "H-r" 'counsel-shell-history)
 
-(defface jester-shell-face '((t :family "JetBrains Mono" :height 140))
+(defface jester-shell-face '((t :family "Fira Code" :height 140))
   "Face for shell buffers. Use a different font and smaller font size.")
 
 ;; https://stackoverflow.com/questions/20866169/change-the-font-of-current-buffer-in-emacs

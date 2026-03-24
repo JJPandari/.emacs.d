@@ -33,7 +33,8 @@
                 '(pyim-probe-punctuation-line-beginning
                   pyim-probe-punctuation-after-punctuation))
   (setq default-input-method "pyim"
-        pyim-default-scheme 'wubi
+        ;; pyim-default-scheme 'wubi
+        pyim-default-scheme 'rime
         pyim-page-tooltip (if (display-graphic-p) 'posframe 'popup)
         pyim-page-length 5)
   :bind
@@ -41,11 +42,24 @@
    ;; ("C-;" . pyim-delete-word-from-personal-buffer)
    ))
 
+(use-package liberime
+  :straight (:host github :repo "merrickluo/liberime")
+  :demand t
+  :config
+  (setq liberime-user-data-dir "~/Library/Rime")
+  (liberime-try-select-schema "wubi_pinyin"))
+
+(use-package pyim-liberime
+  :ensure nil
+  :after (pyim liberime)
+  :demand t)
+
 
 (use-package pyim-wbdict
   :demand t
   :after pyim
   :config
   (pyim-wbdict-v86-enable))
+
 
 (provide 'init-chinese)

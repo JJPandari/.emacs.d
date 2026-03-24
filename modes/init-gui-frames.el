@@ -72,5 +72,18 @@
 ;;   :config
 ;;   (holo-layer-enable))
 
+
+(use-package appine
+  :straight (appine :type git :host github :repo "chaoswork/appine")
+  ;; :custom
+  ;; enables opening URLs and files with Appine, default is nil
+  ;; (appine-enable-open-in-org-mode t)
+  ;; :commands (appine-open-web-split appine-open-file-split)
+  :config
+  ;; Optional: Set default keybindings
+  ;; (global-set-key (kbd "C-x a w") 'appine-open-web-split)
+  ;; (global-set-key (kbd "C-x a o") 'appine-open-file-split)
+  )
+
 
 (provide 'init-gui-frames)
