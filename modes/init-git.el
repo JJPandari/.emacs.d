@@ -47,6 +47,12 @@
 ;;----------------------------------------------------------------------------
 ;; The mighty magit
 ;;----------------------------------------------------------------------------
+(use-package transient
+  :config
+  (general-define-key
+   :keymaps 'transient-base-map
+   "<escape>" 'transient-quit-one))
+
 (use-package magit
   :init
   (setq magit-diff-refine-hunk t
@@ -60,23 +66,26 @@
    "g l" 'magit-log
    "g f" 'magit-find-file
    ;; "a" ≈ "actions"
-   "g a" 'magit-dispatch)
+   "g a" 'magit-dispatch
+   "w g" 'jester/split-magit-status-window-right)
   :commands (magit-status magit-diff-buffer-file magit-dispatch)
   :config
   ;; quit rev selection in a rebase or something
   (jester/with-major-leader
       'magit-log-mode-map
-    "a" 'magit-log-select-quit)
-  (general-define-key
-   :keymaps 'transient-base-map
-   "<escape>" 'transient-quit-one))
+    "a" 'magit-log-select-quit))
 
 ;; not using this for now: 1. only 1 hunk per file because magit no longer does the hunking 2. colors not fit theme well
 ;; (use-package magit-delta
 ;;   :hook (magit-mode . magit-delta-mode))
 
-;; (use-package transient
-;;   :custom (transient-enable-popup-navigation t))
+(defun jester/split-magit-status-window-right ()
+  "Split a magit status window at right of current frame. Mainly used for reviewing AIGC."
+  (interactive)
+  (select-window (split-window-right))
+  (let ((magit-display-buffer-function
+         #'magit-display-buffer-same-window-except-diff-v1))
+    (call-interactively #'magit-status)))
 
 ;;----------------------------------------------------------------------------
 ;; github & gitlab etc.

@@ -211,8 +211,21 @@
   :after evil
   :config
   ;; modes I don't want evil-collection to touch
-  (dolist (mode '(company compile comint help info ivy vterm (term term ansi-term multi-term)))
-    (setq evil-collection-mode-list (delete mode evil-collection-mode-list)))
+  ;; (dolist (mode '(company compile comint shell-maker help info ivy markdown-mode vterm (term term ansi-term multi-term)))
+  ;;   (setq evil-collection-mode-list (delete mode evil-collection-mode-list)))
+  ;; manually pick what modes evil-collection should touch to avoid suprises
+  (setq evil-collection-mode-list
+        '(apropos
+          bookmark (buff-menu "buff-menu") calc calendar
+          (csv "csv-mode") (custom cus-edit) debug
+          diff-hl diff-mode dired docker eat edebug ediff eldoc elisp-mode
+          epa eww flycheck git-timemachine grep ibuffer (image image-mode)
+          imenu js2-mode lua-mode macrostep (magit magit-submodule)
+          magit-section man (package-menu package) proced
+          (process-menu simple) profiler replace restclient rjsx-mode
+          smerge-mode tabulated-list tar-mode timer-list
+          vc-annotate vc-dir vc-git view vundo wdired wgrep
+          which-key with-editor woman xref yaml-mode))
   (setq evil-collection-want-unimpaired-p nil
         evil-collection-want-find-usages-bindings nil)
   (evil-collection-init)
@@ -402,7 +415,6 @@
  "t" 'evil-replace
  "Q" "@q"
  "gJ" 'jester/evil-join-no-whitespace
- "z i" 'evil-emacs-state
  "g i" 'evil-execute-in-emacs-state
  "<" nil
  ">" nil)
@@ -424,7 +436,9 @@
 
             gitconfig-mode-map
             diff-mode-map)
- "<return>" 'switch-to-buffer)
+ "<return>" 'switch-to-buffer
+ "i" 'evil-insert
+ "a" 'evil-append)
 
 (general-define-key
  :states '(visual)
@@ -445,12 +459,13 @@
  :states 'motion
  "u" 'evil-scroll-up
  "d" 'evil-scroll-down
- "<escape>" 'evil-motion-state)
+ "m" 'evil-set-marker)
 
 (general-define-key
  :states '(normal motion)
  "*" 'jester/evil-normal-search-forward
  "#" 'jester/evil-normal-search-backward
+ "z i" 'evil-emacs-state
  "<C-i>" 'evil-first-non-blank
  "C-o" 'evil-end-of-line
  "C-q" (lambda! (evil-ex-nohighlight)
@@ -458,7 +473,9 @@
 
 (general-define-key
  :states '(normal motion visual)
- "'" 'evil-goto-mark)
+ "'" 'evil-goto-mark
+ "g f" (lambda! (if (region-active-p) (find-file-in-project-by-selected)
+                  (find-file-in-project-at-point))))
 
 (general-define-key
  :states '(normal visual motion operator)
@@ -542,7 +559,7 @@
  "<escape>" 'keyboard-quit)
 
 ;;----------------------------------------------------------------------------
-;; Some functions.
+;; paste from the 0 ("copy") register
 ;;----------------------------------------------------------------------------
 (defun jester/evil-paste-after--from-copy-register (&optional count)
   "So often do we paste from the copy register, let's make it a command and bind it to a key and forget about \"0p"
@@ -559,7 +576,25 @@
  "z p" 'jester/evil-paste-after--from-copy-register
  "z P" 'jester/evil-paste-before--from-copy-register)
 
-
+;;----------------------------------------------------------------------------
+;; toggle evil motion/normal state
+;;----------------------------------------------------------------------------
+(defun jester/evil-toggle-normal-motion-state ()
+  "Toggle between Evil normal and motion states."
+  (interactive)
+  (pcase evil-state
+    ('motion (evil-normal-state))
+    ('normal (evil-motion-state))
+    (_ nil)))
+
+(jester/with-leader "o m" 'jester/evil-toggle-normal-motion-state)
+(general-define-key
+ :states '(normal motion)
+ "H-m" 'jester/evil-toggle-normal-motion-state)
+
+;;----------------------------------------------------------------------------
+;; search and jump ("*" "#" "n" "N")
+;;----------------------------------------------------------------------------
 (setq isearch-lazy-count t)
 ;; TODO use symbol-overlay ... or?
 ;; (defun jester/evil-search-region-or-symbol-forward (count forward)

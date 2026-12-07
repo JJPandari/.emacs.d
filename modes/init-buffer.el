@@ -2,7 +2,7 @@
  "b b" 'switch-to-buffer
  "b i" 'ibuffer
  "b k" 'jester/kill-this-buffer
- "b r" 'rename-buffer
+ "b r" (lambda! (rename-buffer (read-string "Rename buffer: " (buffer-name) 'buffer-name-history)))
  "b q" 'bury-buffer
  "b h" (lambda! (switch-to-buffer (help-buffer)))
  "b m" (lambda! (switch-to-buffer (messages-buffer)))

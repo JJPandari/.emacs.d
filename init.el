@@ -45,50 +45,59 @@
 ;;----------------------------------------------------------------------------
 (require 'init-emacs-server) ; need to put this first to know which instance/server we are in, for initing other features
 
+;; -- UI --
 (require 'init-frame-hooks)
 (require 'init-themes)
 (require 'init-gui-frames)
 (require 'init-face)
 ;; (require 'init-eaf)
 
+;; -- keys --
+;; -- need to be at first because everything binds keys
 (require 'init-osx-keys)
 (require 'init-evil)
 ;; (require 'init-meow)
 (require 'init-which-key)
 (require 'init-hydra)
 (require 'init-multi-cursors)
-
 (require 'init-editing-utils)
 
+;; -- buffers --
 (require 'init-uniquify)
 (require 'init-dired)
 (require 'init-file)
 (require 'init-buffer)
 (require 'init-minibuffer)
 
-;; (require 'init-helm)
-(require 'init-ivy)
-;; (require 'init-selectrum)
-
-;; (require 'init-company)
-(require 'init-lsp-bridge)
-(require 'init-yas)
-
+;; -- UI components --
 (require 'init-windows)
 (require 'init-mode-line)
 (require 'init-sessions)
 (require 'init-avy)
 (require 'init-help)
 (require 'init-read)
+;; (require 'init-etaf)
 
+;; -- search/complete --
+;; (require 'init-helm)
+(require 'init-ivy)
+;; (require 'init-selectrum)
+;; (require 'init-company)
+(require 'init-lsp-bridge)
+(require 'init-yas)
+
+;; -- code tools --
+(require 'init-tree-sitter)
 (require 'init-flycheck)
 (require 'init-vc)
 (require 'init-git)
 (require 'init-compile)
 (require 'init-formatter)
+(require 'init-projects)
+;; (require 'init-lsp)
+(require 'init-jump)
 
-(require 'init-tree-sitter)
-
+;; -- lisp --
 (require 'init-lisp)
 (require 'init-scheme)
 ;; (require 'init-slime)
@@ -96,9 +105,7 @@
 ;; (require 'init-clojure-cider)
 ;; (require 'init-common-lisp)
 
-(require 'init-projects)
-;; (require 'init-lsp)
-(require 'init-jump)
+;; -- languages --
 (require 'init-text)
 (require 'init-org)
 (require 'init-markdown)
@@ -127,6 +134,7 @@
 (require 'init-http)
 (require 'init-cucumber)
 
+;; -- misc --
 (require 'init-chinese)
 (require 'init-keyfreq)
 (require 'init-edit-server)

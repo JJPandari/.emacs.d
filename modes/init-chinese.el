@@ -45,8 +45,8 @@
 (use-package liberime
   :straight (:host github :repo "merrickluo/liberime")
   :demand t
+  :custom (liberime-user-data-dir "~/Library/Rime")
   :config
-  (setq liberime-user-data-dir "~/Library/Rime")
   (liberime-try-select-schema "wubi_pinyin"))
 
 (use-package pyim-liberime

@@ -72,6 +72,7 @@
         (regexp-history           . 60)
         (regexp-search-ring       . 20)
         register-alist
+        kill-ring
         (search-ring              . 20)
         (shell-command-history    . 50)
         tags-file-name

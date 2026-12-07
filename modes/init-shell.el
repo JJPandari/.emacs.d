@@ -5,6 +5,11 @@
                     ((t (:inherit font-lock-keyword-face :foreground "purple")))))
 
 (general-define-key
+ :states '(normal)
+ :keymaps 'comint-mode-map
+ "<escape>" 'evil-motion-state)
+
+(general-define-key
  :states '(insert emacs)
  :keymaps 'comint-mode-map
  "C-d" 'backward-char
@@ -17,7 +22,7 @@
  :keymaps 'shell-mode-map
  "H-r" 'counsel-shell-history)
 
-(defface jester-shell-face '((t :family "Fira Code" :height 140))
+(defface jester-shell-face '((t :family "Fira Code" :height 150))
   "Face for shell buffers. Use a different font and smaller font size.")
 
 ;; https://stackoverflow.com/questions/20866169/change-the-font-of-current-buffer-in-emacs
@@ -27,12 +32,7 @@
 
 (add-hook 'comint-mode-hook 'jester/set-shell-buffer-face)
 (add-hook 'vterm-mode-hook 'jester/set-shell-buffer-face)
-
-(defun jester/shell-for-node.js ()
-  "For buffer file, look up directories and find package.json, open a shell there."
-  (interactive)
-  (let ((default-directory (locate-dominating-file (buffer-file-name) "package.json")))
-    (vterm)))
+(add-hook 'ghostel-mode-hook 'jester/set-shell-buffer-face)
 
 ;;----------------------------------------------------------------------------
 ;; vterm
@@ -42,7 +42,7 @@
            (vterm-kill-buffer-on-exit t))
   :init
   (jester/with-leader "t v" (lambda! (vterm 'new-session)))
-  (jester/with-leader "t n" (lambda! (vterm 'new-session)))
+  ;; (jester/with-leader "t n" (lambda! (vterm 'new-session)))
   :hook (vterm-mode . evil-insert-state)
   :config
   ;; vterm-mode-map won't work because evil-insert-state-map takes precedence
@@ -85,8 +85,9 @@
    :states '(normal motion)
    :keymaps 'vterm-mode-map
    "<return>" 'switch-to-buffer
-   "i" (lambda! (vterm-reset-cursor-point) (evil-insert-state))
-   "a" (lambda! (vterm-reset-cursor-point) (evil-insert-state))))
+   "i" (lambda! (evil-ghostel--reset-cursor-point) (evil-insert-state))
+   "a" (lambda! (evil-ghostel--reset-cursor-point) (evil-insert-state))
+   "A" (lambda! (evil-ghostel--reset-cursor-point) (evil-insert-state))))
 
 ;;----------------------------------------------------------------------------
 ;; eat
@@ -103,6 +104,70 @@
                           (:exclude ".dir-locals.el" "*-tests.el")))
   :init
   (jester/with-leader "t e" 'eat))
+
+;;----------------------------------------------------------------------------
+;; ghostel
+;;----------------------------------------------------------------------------
+(use-package ghostel
+  :ensure nil
+  :straight '(ghostel :type git
+                      :host github
+                      :repo "dakra/ghostel"
+                      :files (:defaults
+                              "etc"
+                              "src"
+                              "vendor"
+                              "build.zig"
+                              "build.zig.zon"
+                              "symbols.map"))
+  :init
+  ;; (evil-set-initial-state 'ghostel-mode 'insert)
+  (jester/with-leader "t n" (lambda! (let ((ghostel-buffer-name
+                                            (format "*%s > _*"
+                                                    (file-name-nondirectory (directory-file-name default-directory)))))
+                                       (ghostel t))))
+  :config
+  (general-define-key
+   :states '(insert emacs)
+   :keymaps 'ghostel-semi-char-mode-map
+   "C-c" 'ghostel-send-C-c
+   "C-d" 'ghostel-send-C-d
+   "C-t" 'ghostel--self-insert
+   "M-c" (lambda! (ghostel-send-key "c" "meta"))
+   "<escape>" 'evil-motion-state
+   "S-<escape>" (lambda! (ghostel-send-key "escape"))
+   "<tab>" (lambda! (ghostel-send-key "tab"))
+   "C-p" 'ghostel--self-insert
+   "C-n" 'ghostel--self-insert
+   "C-," (lambda! (ghostel-send-key "left"))
+   "C-." (lambda! (ghostel-send-key "right"))
+   "<C-i>" (lambda! (ghostel-send-key "a" "ctrl"))
+   "C-o" (lambda! (ghostel-send-key "e" "ctrl"))
+   "H-w" (lambda! (ghostel-send-key "w" "ctrl"))
+   "H-r" (lambda! (ghostel-send-key "r" "ctrl"))
+   "M-." (lambda! (ghostel-send-key "f" "meta"))
+   "M-," (lambda! (ghostel-send-key "d" "meta"))
+   "M-<backspace>" (lambda! (ghostel-send-key "b" "meta"))))
+
+(use-package evil-ghostel
+  :ensure nil
+  :straight '(evil-ghostel :type git
+                           :host github
+                           :repo "dakra/ghostel"
+                           :files ("extensions/evil-ghostel/*"))
+  :after (ghostel evil)
+  :demand t
+  ;; enabling `evil-ghostel-mode' makes the cursor position always synced to the shell in normal state
+  ;; which is nice, but I'm used to moving in motion state in shell buffers
+  ;; :hook (ghostel-mode . evil-ghostel-mode)
+  :config
+  (general-define-key
+   :states '(normal motion)
+   :keymaps 'ghostel-semi-char-mode-map
+   "<return>" 'switch-to-buffer
+   "i" (lambda! (evil-ghostel--reset-cursor-point) (evil-insert-state))
+   "a" (lambda! (evil-ghostel--reset-cursor-point) (evil-insert-state))
+   "A" (lambda! (evil-ghostel--reset-cursor-point) (evil-insert-state))))
 
 
 (provide 'init-shell)

@@ -63,7 +63,7 @@
 
   (jester/with-leader
    "p f" 'jester/open-project-file
-   "p i" 'counsel-package
+   "p I" 'counsel-package
    ;; https://sam217pa.github.io/2016/09/13/from-helm-to-ivy/
    "x" 'counsel-M-x
    "/" 'jester/counsel-rg-dwim

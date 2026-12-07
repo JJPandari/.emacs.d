@@ -6,7 +6,8 @@
                                       (typescript . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src"))
                                       (tsx . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src"))
                                       (python . ("https://github.com/tree-sitter/tree-sitter-python"))
-                                      (rust . ("https://github.com/tree-sitter/tree-sitter-rust"))))
+                                      (rust . ("https://github.com/tree-sitter/tree-sitter-rust"))
+                                      (java . ("https://github.com/tree-sitter/tree-sitter-java"))))
 
 ;; need to manually install if not already: M-x treesit-install-language-grammar
 

@@ -17,6 +17,7 @@
 (setq pulse-delay 0.08
       pulse-iterations 2)
 
+
 (use-package highlight-parentheses
   :demand t
   :init
@@ -33,6 +34,7 @@
   :config
   (global-hl-todo-mode 1))
 
+
 (use-package all-the-icons
   :demand t)
 ;; (use-package nerd-icons
@@ -41,6 +43,8 @@
 ;;----------------------------------------------------------------------------
 ;; Set fonts.
 ;;----------------------------------------------------------------------------
+(set-face-attribute 'fixed-pitch nil :family "Fira Code")
+
 (defvar jester-small-font-size
   (pcase window-system
     ('ns 150)

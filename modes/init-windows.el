@@ -23,9 +23,10 @@
  "<tab>" 'jester/alternate-window)
 
 ;; don't resize in ediff
-(after-load "golden-ratio" (progn
-  (add-to-list 'golden-ratio-exclude-modes 'ediff-mode)
-  (add-to-list 'golden-ratio-inhibit-functions 'jester/ediff-comparison-buffer-p)))
+(after-load "golden-ratio"
+  (progn (add-to-list 'golden-ratio-exclude-modes 'ediff-mode)
+         (add-to-list 'golden-ratio-exclude-modes 'dired-mode)
+         (add-to-list 'golden-ratio-inhibit-functions 'jester/ediff-comparison-buffer-p)))
 (defun jester/ediff-comparison-buffer-p ()
   (and (boundp 'ediff-this-buffer-ediff-sessions)
        ediff-this-buffer-ediff-sessions))
